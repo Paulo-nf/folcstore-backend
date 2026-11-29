@@ -7,6 +7,9 @@ import * as produto from '../controllers/produto.controller';
 import { autenticar, permitirPerfis } from '../middlewares/auth.middleware';
 import { prisma } from '../config/prisma';
 import { z } from 'zod';
+import { artesaoService } from '../services/artesao.service';
+import { avaliacaoService } from '../services/avaliacao.service';
+import { avaliacaoSchema, filtroAvaliacoesSchema } from '../validators/avaliacao.schema';
 
 export const routes = Router();
 const comprador = [autenticar, permitirPerfis('COMPRADOR')];
@@ -26,13 +29,11 @@ routes.patch('/artesao/pedidos/itens/:id/postagem', autenticar, permitirPerfis('
 routes.get('/admin/pedidos', autenticar, permitirPerfis('ADMIN'), async (_req, res) => {
   res.json(await prisma.pedido.findMany({ include: { itens: true, comprador: { select: { nome: true } } }, orderBy: { criadoEm: 'desc' }, take: 100 }));
 });
-routes.get('/artesaos', async (_req, res) => {
-  res.json(await prisma.usuario.findMany({ where: { perfil: 'ARTESAO' }, select: { id: true, nome: true } }));
-});
-routes.get('/artesaos/:id', async (req, res) => {
-  const usuario = await prisma.usuario.findFirst({ where: { id: z.string().uuid().parse(req.params.id), perfil: 'ARTESAO' }, select: { id: true, nome: true } });
-  if (!usuario) { res.status(404).json({ erro: 'Artesão não encontrado' }); return; }
-  res.json(usuario);
+routes.get('/artesaos', async (_req, res) => { res.json(await artesaoService.listar()); });
+routes.get('/artesaos/:id', async (req, res) => { res.json(await artesaoService.buscar(z.string().uuid().parse(req.params.id))); });
+routes.get('/avaliacoes', async (req, res) => { res.json(await avaliacaoService.listar(filtroAvaliacoesSchema.parse(req.query))); });
+routes.post('/avaliacoes', ...comprador, async (req, res) => {
+  res.status(201).json(await avaliacaoService.criar(req.usuario!.id, avaliacaoSchema.parse(req.body)));
 });
 routes.get('/enderecos', ...comprador, compra.enderecos);
 routes.post('/enderecos', ...comprador, compra.adicionarEndereco);

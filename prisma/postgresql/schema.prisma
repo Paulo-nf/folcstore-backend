@@ -34,10 +34,14 @@ model Usuario {
   cpf       String?   @unique
   telefone  String    @default("")
   versaoCarrinho Int  @default(0)
+  // Perfil público do artesão (vazio para os demais perfis).
+  regiaoProducao String @default("")
+  biografia      String @default("")
   enderecos Endereco[]
   carrinho  ItemCarrinho[]
   produtos  Produto[]
   pedidos   Pedido[]
+  avaliacoes Avaliacao[]
 }
 
 model Categoria {
@@ -64,6 +68,7 @@ model Produto {
   artesao           Usuario     @relation(fields: [idArtesao], references: [id])
   itensPedido       ItemPedido[]
   itensCarrinho     ItemCarrinho[]
+  avaliacoes        Avaliacao[]
   sku               String @default("")
   materiaPrima      String @default("")
   guiaCuidados      String @default("")
@@ -130,5 +135,23 @@ model ItemPedido {
   codigoPostagem  String?
   enviadoEm       DateTime?
   entregueEm      DateTime?
+  avaliacao       Avaliacao?
   @@index([idArtesao])
+}
+
+// Uma avaliação por item entregue. Produto e artesão vêm do item, não do cliente.
+model Avaliacao {
+  id           String     @id @default(uuid())
+  itemPedidoId String     @unique
+  itemPedido   ItemPedido @relation(fields: [itemPedidoId], references: [id])
+  compradorId  String
+  comprador    Usuario    @relation(fields: [compradorId], references: [id])
+  produtoId    String
+  produto      Produto    @relation(fields: [produtoId], references: [id])
+  idArtesao    String
+  nota         Int
+  comentario   String
+  criadoEm     DateTime   @default(now())
+  @@index([idArtesao, criadoEm])
+  @@index([produtoId, criadoEm])
 }

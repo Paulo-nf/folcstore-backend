@@ -9,7 +9,8 @@ import { registerSchema, loginSchema } from '../validators/auth.schema';
 
 export function usuarioPublico(usuario: Usuario & { enderecos?: Endereco[] }) {
   return { id: usuario.id, nome: usuario.nome, email: usuario.email, perfil: usuario.perfil,
-    cpf: usuario.cpf ?? '', telefone: usuario.telefone, enderecos: usuario.enderecos ?? [] };
+    cpf: usuario.cpf ?? '', telefone: usuario.telefone, regiaoProducao: usuario.regiaoProducao, biografia: usuario.biografia,
+    enderecos: usuario.enderecos ?? [] };
 }
 
 function criarSessao(usuario: Usuario & { enderecos?: Endereco[] }) {
