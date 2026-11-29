@@ -16,6 +16,8 @@ process.env.DATABASE_URL = `file:${path.join(pasta, 'plano.db').replaceAll('\\',
 process.env.JWT_SECRET ||= randomBytes(32).toString('hex');
 process.env.SEED_PASSWORD ||= 'senha123';
 process.env.PORT ||= '3003';
+// A suíte do plano faz dezenas de logins pelo mesmo IP (ver AUTH_RATE_LIMIT no README).
+process.env.AUTH_RATE_LIMIT ||= '1000';
 const tsx = ['node_modules/tsx/dist/cli.mjs'];
 execFileSync(process.execPath, [...tsx, 'scripts/migrate.ts'], { env: process.env, stdio: 'inherit' });
 execFileSync(process.execPath, [...tsx, 'prisma/importar-base-db.ts', ...process.argv.slice(2)], { env: process.env, stdio: 'inherit' });
