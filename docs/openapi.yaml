@@ -212,6 +212,39 @@ paths:
         '403':
           description: Só artesão
 
+  /api/artesao/pedidos/itens/{id}/postagem:
+    patch:
+      tags: [Pedidos]
+      summary: Artesão declara a postagem de um item vendido (AGUARDANDO_ENVIO → ENVIADO)
+      description: O item precisa ser do artesão logado e estar aguardando envio. O código segue o padrão dos Correios (2 letras, 9 dígitos, 2 letras).
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, description: Id do item do pedido, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [codigoPostagem]
+              properties:
+                codigoPostagem: { type: string, pattern: '^[A-Z]{2}[0-9]{9}[A-Z]{2}$', example: AB123456789BR }
+      responses:
+        '200':
+          description: Item atualizado
+          content: { application/json: { schema: { $ref: '#/components/schemas/ItemPedido' } } }
+        '400':
+          description: Código fora do padrão
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Só artesão
+        '404':
+          description: Item inexistente ou de outro artesão
+        '409':
+          description: Postagem já declarada
+
   /api/admin/pedidos:
     get:
       tags: [Pedidos]
@@ -344,6 +377,27 @@ paths:
         '404':
           description: Endereço não encontrado
 
+  /api/pedidos/itens/{id}/recebimento:
+    patch:
+      tags: [Pedidos]
+      summary: Comprador confirma o recebimento de um item (ENVIADO → ENTREGUE)
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, description: Id do item do pedido, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Item atualizado
+          content: { application/json: { schema: { $ref: '#/components/schemas/ItemPedido' } } }
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Só comprador
+        '404':
+          description: Item inexistente ou de outro comprador
+        '409':
+          description: Item ainda não enviado ou já entregue
+
   /api/pedidos:
     get:
       tags: [Pedidos]
@@ -435,6 +489,20 @@ components:
       bearerFormat: JWT
       description: Faça login em POST /api/auth/login e cole aqui o token que vier na resposta.
   schemas:
+    ItemPedido:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        pedidoId: { type: string, format: uuid }
+        produtoId: { type: string, format: uuid }
+        idArtesao: { type: string, format: uuid }
+        tituloProduto: { type: string }
+        quantidade: { type: integer }
+        precoUnitarioCentavos: { type: integer }
+        situacaoEntrega: { type: string, enum: [AGUARDANDO_ENVIO, ENVIADO, ENTREGUE] }
+        codigoPostagem: { type: string, nullable: true }
+        enviadoEm: { type: string, format: date-time, nullable: true }
+        entregueEm: { type: string, format: date-time, nullable: true }
     Endereco:
       type: object
       required: [cep, rua, numero, bairro, cidade, estado]

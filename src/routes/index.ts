@@ -16,11 +16,13 @@ routes.delete('/carrinho/itens/:produtoId', ...comprador, compra.removerItem);
 routes.delete('/carrinho', ...comprador, compra.limparCarrinho);
 routes.post('/pedidos', ...comprador, compra.checkout);
 routes.get('/pedidos', ...comprador, compra.pedidos);
+routes.patch('/pedidos/itens/:id/recebimento', ...comprador, compra.recebimento);
 routes.get('/artesao/pedidos', autenticar, permitirPerfis('ARTESAO'), async (req, res) => {
   res.json(await prisma.pedido.findMany({ where: { itens: { some: { idArtesao: req.usuario!.id } } },
     include: { itens: { where: { idArtesao: req.usuario!.id } }, comprador: { select: { nome: true } } },
     orderBy: { criadoEm: 'desc' }, take: 100 }));
 });
+routes.patch('/artesao/pedidos/itens/:id/postagem', autenticar, permitirPerfis('ARTESAO'), compra.postagem);
 routes.get('/admin/pedidos', autenticar, permitirPerfis('ADMIN'), async (_req, res) => {
   res.json(await prisma.pedido.findMany({ include: { itens: true, comprador: { select: { nome: true } } }, orderBy: { criadoEm: 'desc' }, take: 100 }));
 });

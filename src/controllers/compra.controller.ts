@@ -4,7 +4,8 @@ import { prisma } from '../config/prisma';
 import { AppError } from '../errors/AppError';
 import { carrinhoService } from '../services/carrinho.service';
 import { confirmarPedido, listarPedidos } from '../services/pedido.service';
-import { checkoutSchema, enderecoSchema, itemCarrinhoSchema } from '../validators/compra.schema';
+import { declararPostagem, declararRecebimento } from '../services/entrega.service';
+import { checkoutSchema, enderecoSchema, itemCarrinhoSchema, postagemSchema } from '../validators/compra.schema';
 
 const idSchema = z.string().uuid();
 export const buscarCarrinho: RequestHandler = async (req, res) => { res.json(await carrinhoService.buscar(req.usuario!.id)); };
@@ -34,4 +35,11 @@ export const removerEndereco: RequestHandler = async (req, res) => {
   const resultado = await prisma.endereco.deleteMany({ where: { id: idSchema.parse(req.params.id), usuarioId: req.usuario!.id } });
   if (!resultado.count) throw new AppError(404, 'Endereço não encontrado');
   res.sendStatus(204);
+};
+export const postagem: RequestHandler = async (req, res) => {
+  const { codigoPostagem } = postagemSchema.parse(req.body);
+  res.json(await declararPostagem(req.usuario!.id, idSchema.parse(req.params.id), codigoPostagem));
+};
+export const recebimento: RequestHandler = async (req, res) => {
+  res.json(await declararRecebimento(req.usuario!.id, idSchema.parse(req.params.id)));
 };
