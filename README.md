@@ -88,6 +88,22 @@ Contas fictícias do seed, todas com a senha definida no seu `.env`:
 | admin@example.com | ADMIN |
 
 Para visualizar os registros: `npm run db:studio`.
+
+### Massa do Plano de Testes (base-db.json do frontend)
+
+Para executar o Plano de Testes com as mesmas contas e produtos do json-server
+(`comprador@gmail.com`, `cliente8@gmail.com`, `artesao1@folcstore.com.br`,
+`admin@gmail.com`...), importe o `base-db.json` do frontend (pasta irmã por padrão):
+
+```bash
+npm run db:importar-base             # adiciona sem apagar nada; pode repetir
+npm run db:importar-base -- --reset  # apaga o banco local antes (equivale ao `npm run produzirDB`)
+npm run db:importar-base -- caminho/para/base-db.json
+```
+
+Todas as contas importadas usam a senha `SEED_PASSWORD` do `.env`, não a senha
+`senha` do json-server (o backend exige no mínimo 8 caracteres). Os ids legados
+(`prod-003`, `ord-0014`...) viram UUIDs determinísticos, iguais a cada importação.
 ## Variáveis de ambiente
 
 As variáveis ficam no arquivo `.env` (criado a partir do `.env.example`). Ele não vai para o Git, então cada pessoa do time cria o seu.
