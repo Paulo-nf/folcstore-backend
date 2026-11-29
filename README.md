@@ -104,6 +104,16 @@ npm run db:importar-base -- caminho/para/base-db.json
 Todas as contas importadas usam a senha `SEED_PASSWORD` do `.env`, não a senha
 `senha` do json-server (o backend exige no mínimo 8 caracteres). Os ids legados
 (`prod-003`, `ord-0014`...) viram UUIDs determinísticos, iguais a cada importação.
+Também são importados a situação de entrega e o código de rastreio dos pedidos,
+as avaliações, a região/biografia dos artesãos e as categorias que o formulário de
+peça oferecia no json-server (o plano cadastra peças em "Cerâmica").
+
+Para subir a API já com essa massa em um banco temporário, recriado a cada execução
+(é o que a automação do plano no frontend usa):
+
+```bash
+node tests/iniciar-plano.mjs [caminho/base-db.json]   # PORT padrão 3003
+```
 ## Variáveis de ambiente
 
 As variáveis ficam no arquivo `.env` (criado a partir do `.env.example`). Ele não vai para o Git, então cada pessoa do time cria o seu.

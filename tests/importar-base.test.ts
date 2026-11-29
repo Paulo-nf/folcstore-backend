@@ -15,12 +15,14 @@ const tsx = 'node_modules/tsx/dist/cli.mjs';
 const endereco = { id: 'end-1', cep: '50000-001', rua: 'Rua das Flores, 10', bairro: 'Centro', cidade: 'Olinda', estado: 'pe' };
 const base = {
   customers: [{ id: 'cust-001', nome: 'Cliente 1 Folc', email: 'comprador@gmail.com', senha: 'senha', telefone: '(81) 9', enderecos: [endereco] }],
-  artesaos: [{ id: 'art-001', nome: 'Mestre', email: 'artesao1@folcstore.com.br', senha: 'senha' }],
+  artesaos: [{ id: 'art-001', nome: 'Mestre', email: 'artesao1@folcstore.com.br', senha: 'senha', regiaoProducao: 'Alto do Moura', biografia: 'Barro.' }],
   admins: [{ id: 'adm-001', nome: 'Gestor', email: 'admin@gmail.com', senha: 'senha' }],
   products: [{ id: 'prod-003', titulo: 'Trio Nordestino', descricao: 'Trio em barro com sanfona e zabumba.', categoria: 'Decoração',
     preco: 43.5, tipo: 'peca_unica', quantidadeEstoque: 1, idArtesao: 'art-001', linkImagens: ['https://exemplo/img.jpg'], ativo: true }],
   orders: [{ id: 'ord-0014', idArtesao: 'art-001', idComprador: 'cust-001', idProduto: 'prod-003', tituloProduto: 'Trio Nordestino',
-    quantidade: 1, precoUnitario: 43.5, dataCompra: '2026-09-03T15:30:00.000Z', enderecoEntrega: endereco, pagamento: { metodo: 'pix' } }],
+    quantidade: 1, precoUnitario: 43.5, dataCompra: '2026-09-03T15:30:00.000Z', enderecoEntrega: endereco, pagamento: { metodo: 'pix' },
+    situacaoEntrega: 'Entregue', codigoPostagem: 'BR200000014PE' }],
+  avaliacoes: [{ id: 'aval-0001', idPedido: 'ord-0014', nota: 9, comentario: 'Linda.', data: '2026-09-10T10:00:00.000Z' }],
 };
 
 function importar(...args: string[]) {
@@ -67,6 +69,13 @@ test('importa contas do plano de testes, catálogo, endereços e pedidos; reimpo
   assert.equal(enderecos[0].cep, '50000001');
   const pedidos = (await request(app).get('/api/pedidos').auth(login.body.token, { type: 'bearer' }).expect(200)).body;
   assert.equal(pedidos[0].itens[0].tituloProduto, 'Trio Nordestino');
+  assert.equal(pedidos[0].itens[0].situacaoEntrega, 'ENTREGUE');
+  assert.equal(pedidos[0].itens[0].codigoPostagem, 'BR200000014PE');
+  assert.ok(pedidos[0].itens[0].avaliacao);
+  const artesao = (await request(app).get(`/api/artesaos/${uuidDe('art-001')}`).expect(200)).body;
+  assert.deepEqual(artesao, { id: uuidDe('art-001'), nome: 'Mestre', regiaoProducao: 'Alto do Moura', biografia: 'Barro.', notaMedia: 9, totalAvaliacoes: 1 });
+  const categorias = (await request(app).get('/api/categorias').expect(200)).body.map((c: { nome: string }) => c.nome);
+  assert.ok(categorias.includes('Cerâmica'));
 });
 
 test('--reset apaga dados criados fora da massa', async () => {
