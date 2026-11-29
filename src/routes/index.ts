@@ -7,6 +7,7 @@ import * as produto from '../controllers/produto.controller';
 import { autenticar, permitirPerfis } from '../middlewares/auth.middleware';
 import { prisma } from '../config/prisma';
 import { z } from 'zod';
+import { env } from '../config/env';
 
 export const routes = Router();
 const comprador = [autenticar, permitirPerfis('COMPRADOR')];
@@ -36,7 +37,7 @@ routes.get('/enderecos', ...comprador, compra.enderecos);
 routes.post('/enderecos', ...comprador, compra.adicionarEndereco);
 routes.delete('/enderecos/:id', ...comprador, compra.removerEndereco);
 const limiteAuth = rateLimit({
-  windowMs: 15 * 60 * 1000, limit: 30,
+  windowMs: 15 * 60 * 1000, limit: env.AUTH_RATE_LIMIT,
   standardHeaders: 'draft-8', legacyHeaders: false,
   message: { erro: 'Muitas tentativas. Aguarde 15 minutos.' },
 });

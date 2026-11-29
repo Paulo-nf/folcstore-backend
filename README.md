@@ -101,6 +101,7 @@ As variáveis ficam no arquivo `.env` (criado a partir do `.env.example`). Ele n
 | `FRONTEND_URL` | Endereço do frontend liberado no CORS (só ele pode chamar a API pelo navegador) | Não (padrão http://localhost:3000) | `http://localhost:3000` |
 | `RECOMMENDER_URL` | Endereço do serviço Python de recomendações | Não (padrão http://127.0.0.1:3004) | `http://127.0.0.1:3004` |
 | `RECOMMENDER_TIMEOUT_MS` | Tempo máximo de espera pelo recomendador, em milissegundos (100 a 120000) | Não (padrão 15000) | `15000` |
+| `AUTH_RATE_LIMIT` | Tentativas de cadastro + login por IP a cada 15 minutos | Não (padrão 30) | `30` |
 | `SEED_PASSWORD` | Senha das contas fictícias criadas pelo seed (mínimo 8 caracteres) | Só para `npm run db:seed` | uma senha de teste |
 
 Para gerar o `JWT_SECRET`:
@@ -197,7 +198,8 @@ Resposta: `{ dados: [...], pagina, limite, total, totalPaginas }`.
 Respostas de erro usam `{ erro: "mensagem" }`, com `detalhes` quando há erro de validação.
 Status: 400 entrada inválida; 401 token/login inválido; 403 perfil ou dono incorreto;
 404 recurso ausente; 409 duplicidade; 429 muitas tentativas de autenticação.
-Cadastro e login compartilham um limite de 30 tentativas por IP a cada 15 minutos,
+Cadastro e login compartilham um limite de 30 tentativas por IP a cada 15 minutos
+(configurável em `AUTH_RATE_LIMIT`),
 armazenado em memória nesta versão local.
 
 ## Teste manual completo
