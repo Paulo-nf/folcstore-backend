@@ -17,7 +17,8 @@
     "test:cache": "tsx --test tests/cache-redis.integration.ts",
     "recommender": "python services/recomendador/server.py --workers 4",
     "benchmark:cpu": "python benchmarks/recomendacoes.py",
-    "benchmark:http": "python benchmarks/carga_http.py"
+    "benchmark:http": "python benchmarks/carga_http.py",
+    "db:importar-base": "tsx prisma/importar-base-db.ts"
   },
   "engines": {
     "node": ">=22.12.0"
