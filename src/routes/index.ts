@@ -2,12 +2,12 @@ import { Router } from 'express';
 import * as compra from '../controllers/compra.controller';
 import { recomendar, recomendarLote } from '../controllers/recomendacao.controller';
 import rateLimit from 'express-rate-limit';
+import { env } from '../config/env';
 import * as auth from '../controllers/auth.controller';
 import * as produto from '../controllers/produto.controller';
 import { autenticar, permitirPerfis } from '../middlewares/auth.middleware';
 import { prisma } from '../config/prisma';
 import { z } from 'zod';
-import { env } from '../config/env';
 
 export const routes = Router();
 const comprador = [autenticar, permitirPerfis('COMPRADOR')];
