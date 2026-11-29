@@ -43,7 +43,9 @@ export const authService = {
 
   async entrar(dados: z.infer<typeof loginSchema>) {
     const usuario = await usuarioRepository.buscarPorEmail(dados.email);
-    if (!usuario || !(await bcrypt.compare(dados.senha, usuario.senhaHash))) {
+    // bcrypt só considera 72 bytes: senhas maiores nunca foram aceitas no cadastro.
+    const senhaPossivel = Buffer.byteLength(dados.senha, 'utf8') <= 72;
+    if (!usuario || !senhaPossivel || !(await bcrypt.compare(dados.senha, usuario.senhaHash))) {
       throw new AppError(401, 'E-mail ou senha incorretos');
     }
     return criarSessao(usuario);

@@ -77,6 +77,12 @@ test('US02: login, perfil e token inválido/expirado', async () => {
   const me = await request(app).get('/api/auth/me').auth(login.body.token, { type: 'bearer' }).expect(200);
   assert.equal(me.body.id, artesaoId);
   await request(app).post('/api/auth/login').send({ email: 'artesao@example.com', senha: 'Incorreta123' }).expect(401);
+  // Senha curta ou longa demais é só uma senha errada no login (TC16 do Plano de Testes).
+  for (const errada of ['errada', 'x', `${senha}${'a'.repeat(80)}`]) {
+    const r = await request(app).post('/api/auth/login').send({ email: 'artesao@example.com', senha: errada }).expect(401);
+    assert.equal(r.body.erro, 'E-mail ou senha incorretos');
+  }
+  await request(app).post('/api/auth/login').send({ email: 'artesao@example.com', senha: '' }).expect(400);
   await request(app).get('/api/auth/me').expect(401);
   await request(app).get('/api/auth/me').auth('invalido', { type: 'bearer' }).expect(401);
   const expirado = jwt.sign({}, process.env.JWT_SECRET!, { subject: artesaoId, expiresIn: -1, issuer: 'folcstore-backend', audience: 'folcstore' });
