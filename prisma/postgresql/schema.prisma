@@ -124,4 +124,11 @@ model ItemPedido {
   precoUnitarioCentavos Int
   tituloProduto String @default("")
   idArtesao String @default("")
+  // Ciclo de entrega por item (cada artesão envia as próprias peças):
+  // AGUARDANDO_ENVIO -> ENVIADO (artesão informa o código) -> ENTREGUE (comprador confirma).
+  situacaoEntrega String @default("AGUARDANDO_ENVIO")
+  codigoPostagem  String?
+  enviadoEm       DateTime?
+  entregueEm      DateTime?
+  @@index([idArtesao])
 }

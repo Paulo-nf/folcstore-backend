@@ -34,7 +34,7 @@ validados com essas versões.
 | US01 — estrutura, banco e seed | Implementada; usuários, categorias, produtos, pedidos e itens modelados |
 | US02 — cadastro, login e perfis | Implementada; JWT de 1 hora, hash bcrypt e proteção por perfil |
 | US03 — catálogo e gestão | Núcleo implementado: filtros, paginação, detalhe, criação, atualização e exclusão lógica |
-| US03 — complemento: pedidos recebidos pelo artesão | Consulta protegida implementada; envio/rastreio pendentes |
+| US03 — complemento: pedidos recebidos pelo artesão | Implementado: consulta, declaração de postagem com código de rastreio e confirmação de recebimento |
 | US04 — carrinho e pedidos | Implementada na etapa local: persistência, checkout transacional e histórico |
 | US05 — recomendações | Serviço Python HTTP implementado na U2; adaptador para BentoML original pendente |
 | US06 — Redis e filas | Pendente |
@@ -186,6 +186,9 @@ O preço é um inteiro em centavos (`8990` = R$ 89,90), evitando erros de arredo
 Um produto pertence a uma categoria e a um artesão. Um pedido pertence a um comprador
 e possui itens com quantidade e preço registrado no momento da compra (fluxo futuro).
 Peças UNICO aceitam estoque 0 ou 1; LOTE aceita estoque não negativo.
+Cada item de pedido tem seu ciclo de entrega: `AGUARDANDO_ENVIO` → `ENVIADO` (o artesão
+informa o código de rastreio, padrão `AB123456789BR`) → `ENTREGUE` (o comprador confirma).
+Não é possível pular etapas nem declarar a postagem duas vezes.
 DELETE marca o produto como inativo e o oculta da consulta pública.
 
 ## Endpoints implementados
@@ -287,7 +290,6 @@ Ele não depende do BentoML da porta 3002. Veja `docs/arquitetura-u2.md`.
 
 1. Documentação do deploy. (O Swagger/OpenAPI já está em `/api-docs`; atualize o `docs/openapi.yaml` se as rotas finais mudarem.)
 2. Publicação com banco adequado ao ambiente e revisão da estratégia de bloqueio.
-3. Complemento US03: fluxo de envio/rastreio e confirmação de recebimento.
 4. US05: integrar BentoML e definir correspondência de IDs e fallback.
 5. US06: Redis/BullMQ e job de confirmação de pedido.
 6. US07: cache com invalidação e indicadores administrativos.
