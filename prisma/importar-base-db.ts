@@ -11,7 +11,10 @@ import bcrypt from 'bcryptjs';
 import { PrismaClient, Perfil, Prisma } from '@prisma/client';
 
 interface EnderecoBase { id: string; cep: string; rua: string; numero?: string; bairro: string; complemento?: string; cidade: string; estado: string }
-interface PessoaBase { id: string; nome: string; email: string; telefone?: string; cpf?: string; enderecos?: EnderecoBase[] }
+interface PessoaBase {
+  id: string; nome: string; email: string; telefone?: string; cpf?: string; enderecos?: EnderecoBase[];
+  regiaoProducao?: string; biografia?: string;
+}
 interface ProdutoBase {
   id: string; sku?: string; titulo: string; descricao: string; materiaPrima?: string; tecnica?: string; regiaoProducao?: string;
   categoria: string; preco: number; tipo: string; quantidadeEstoque: number; prazoProducao?: number; idArtesao: string;
@@ -20,8 +23,17 @@ interface ProdutoBase {
 interface PedidoBase {
   id: string; idArtesao: string; idComprador: string; idProduto: string; tituloProduto: string; quantidade: number;
   precoUnitario: number; dataCompra: string; enderecoEntrega: EnderecoBase; pagamento: { metodo: string };
+  situacaoEntrega?: string; codigoPostagem?: string | null;
 }
-interface BaseDb { customers: PessoaBase[]; artesaos: PessoaBase[]; admins: PessoaBase[]; products: ProdutoBase[]; orders: PedidoBase[] }
+interface AvaliacaoBase { id: string; idPedido: string; nota: number; comentario: string; data: string }
+interface BaseDb {
+  customers: PessoaBase[]; artesaos: PessoaBase[]; admins: PessoaBase[]; products: ProdutoBase[]; orders: PedidoBase[];
+  avaliacoes?: AvaliacaoBase[];
+}
+
+const SITUACAO_ENTREGA: Record<string, string> = { aguardadoEnvio: 'AGUARDANDO_ENVIO', Enviado: 'ENVIADO', Entregue: 'ENTREGUE' };
+// Categorias que o formulário de peça única oferecia no json-server; o Plano de Testes cadastra peças em "Cerâmica".
+export const CATEGORIAS_PADRAO = ['Cerâmica', 'Madeira', 'Têxtil & Renda', 'Xilogravura', 'Arte Sacra e Escultura', 'Decoração'];
 
 /** UUID determinístico (formato v5) a partir do id legado, para que reimportações gerem os mesmos ids. */
 export function uuidDe(legado: string): string {
@@ -59,7 +71,7 @@ async function main() {
   try {
     if (reset) {
       await prisma.$transaction([
-        prisma.itemPedido.deleteMany(), prisma.pedido.deleteMany(), prisma.itemCarrinho.deleteMany(),
+        prisma.avaliacao.deleteMany(), prisma.itemPedido.deleteMany(), prisma.pedido.deleteMany(), prisma.itemCarrinho.deleteMany(),
         prisma.endereco.deleteMany(), prisma.produto.deleteMany(), prisma.categoria.deleteMany(), prisma.usuario.deleteMany(),
       ]);
     }
@@ -71,7 +83,8 @@ async function main() {
         const email = p.email.trim().toLowerCase();
         const usuario = await prisma.usuario.upsert({
           where: { email }, update: {},
-          create: { id: uuidDe(p.id), nome: p.nome, email, senhaHash, perfil, telefone: p.telefone ?? '' },
+          create: { id: uuidDe(p.id), nome: p.nome, email, senhaHash, perfil, telefone: p.telefone ?? '',
+            regiaoProducao: p.regiaoProducao ?? '', biografia: p.biografia ?? '' },
         });
         ids.set(p.id, usuario.id);
         for (const e of p.enderecos ?? []) {
@@ -81,7 +94,7 @@ async function main() {
       }
     }
     const categorias = new Map<string, string>();
-    for (const nome of new Set(base.products.map(p => p.categoria))) {
+    for (const nome of new Set([...base.products.map(p => p.categoria), ...CATEGORIAS_PADRAO])) {
       categorias.set(nome, (await prisma.categoria.upsert({ where: { nome }, update: {}, create: { nome } })).id);
     }
     for (const p of base.products) {
@@ -108,13 +121,27 @@ async function main() {
           metodoPagamento: o.pagamento.metodo === 'pix' ? 'PIX' : 'CARTAO', enderecoEntrega: endereco(o.enderecoEntrega),
           criadoEm: new Date(o.dataCompra),
           itens: { create: { id: uuidDe(`${o.id}/item`), produtoId: uuidDe(o.idProduto), quantidade: o.quantidade,
-            precoUnitarioCentavos: preco, tituloProduto: o.tituloProduto, idArtesao: ids.get(o.idArtesao)! } },
+            precoUnitarioCentavos: preco, tituloProduto: o.tituloProduto, idArtesao: ids.get(o.idArtesao)!,
+            situacaoEntrega: SITUACAO_ENTREGA[o.situacaoEntrega ?? ''] ?? 'AGUARDANDO_ENVIO', codigoPostagem: o.codigoPostagem ?? null } },
         },
       });
     }
+    const pedidos = new Map(base.orders.map(o => [o.id, o]));
+    let avaliacoes = 0;
+    for (const a of base.avaliacoes ?? []) {
+      const o = pedidos.get(a.idPedido);
+      if (!o) continue;
+      const itemPedidoId = uuidDe(`${o.id}/item`);
+      await prisma.avaliacao.upsert({
+        where: { itemPedidoId }, update: {},
+        create: { id: uuidDe(a.id), itemPedidoId, compradorId: ids.get(o.idComprador)!, produtoId: uuidDe(o.idProduto),
+          idArtesao: ids.get(o.idArtesao)!, nota: a.nota, comentario: a.comentario, criadoEm: new Date(a.data) },
+      });
+      avaliacoes++;
+    }
     await prisma.versaoCatalogo.update({ where: { id: 1 }, data: { versao: { increment: 1 } } });
     console.log(`Importado de ${arquivo}${reset ? ' (banco resetado)' : ''}: ${ids.size} contas, ${categorias.size} categorias, `
-      + `${base.products.length} produtos e ${base.orders.length} pedidos. Senha de todas as contas: SEED_PASSWORD do .env.`);
+      + `${base.products.length} produtos, ${base.orders.length} pedidos e ${avaliacoes} avaliações. Senha de todas as contas: SEED_PASSWORD do .env.`);
   } finally {
     await prisma.$disconnect();
   }
