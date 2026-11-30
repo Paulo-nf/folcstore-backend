@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as compra from '../controllers/compra.controller';
 import { recomendar, recomendarLote } from '../controllers/recomendacao.controller';
 import rateLimit from 'express-rate-limit';
+import { env } from '../config/env';
 import * as auth from '../controllers/auth.controller';
 import * as produto from '../controllers/produto.controller';
 import { autenticar, permitirPerfis } from '../middlewares/auth.middleware';
@@ -39,7 +40,7 @@ routes.get('/enderecos', ...comprador, compra.enderecos);
 routes.post('/enderecos', ...comprador, compra.adicionarEndereco);
 routes.delete('/enderecos/:id', ...comprador, compra.removerEndereco);
 const limiteAuth = rateLimit({
-  windowMs: 15 * 60 * 1000, limit: 30,
+  windowMs: 15 * 60 * 1000, limit: env.AUTH_RATE_LIMIT,
   standardHeaders: 'draft-8', legacyHeaders: false,
   message: { erro: 'Muitas tentativas. Aguarde 15 minutos.' },
 });

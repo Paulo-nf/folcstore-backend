@@ -11,4 +11,6 @@ export const env = z.object({
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET deve ter pelo menos 32 caracteres'),
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
+  // Tentativas de cadastro + login por IP a cada 15 minutos.
+  AUTH_RATE_LIMIT: z.coerce.number().int().min(1).max(10000).default(30),
 }).parse(process.env);
