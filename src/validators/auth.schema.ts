@@ -54,6 +54,8 @@ export const registerSchema = z.object({
   cpf: cpfSchema.optional(),
   telefone: z.string().trim().max(30).default(''),
   enderecos: z.array(enderecoSchema).max(10).default([]),
+  regiaoProducao: z.string().trim().max(100, 'A região deve ter até 100 caracteres.').default(''),
+  biografia: z.string().trim().max(1000, 'A biografia deve ter até 1000 caracteres.').default(''),
 }).strict();
 
 export const loginSchema = z.object({

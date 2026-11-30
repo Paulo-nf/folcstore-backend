@@ -42,6 +42,8 @@ paths:
                 perfil: { type: string, enum: [COMPRADOR, ARTESAO], default: COMPRADOR }
                 cpf: { type: string, description: 11 dígitos }
                 telefone: { type: string }
+                regiaoProducao: { type: string, maxLength: 100, description: Perfil público do artesão }
+                biografia: { type: string, maxLength: 1000, description: Perfil público do artesão }
                 enderecos:
                   type: array
                   maxItems: 10
@@ -181,22 +183,69 @@ paths:
   /api/artesaos:
     get:
       tags: [Artesãos]
-      summary: Lista os artesãos (id e nome)
+      summary: Lista os artesãos com perfil público e reputação
       responses:
         '200':
           description: Lista de artesãos
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ArtesaoPublico' } } } }
 
   /api/artesaos/{id}:
     get:
       tags: [Artesãos]
-      summary: Busca um artesão pelo id (id e nome)
+      summary: Perfil público de um artesão com reputação
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         '200':
           description: Artesão encontrado
+          content: { application/json: { schema: { $ref: '#/components/schemas/ArtesaoPublico' } } }
         '404':
           description: Artesão não encontrado
+
+  /api/avaliacoes:
+    get:
+      tags: [Avaliações]
+      summary: Avaliações de um artesão ou de um produto (mais recentes primeiro, até 100)
+      parameters:
+        - { name: idArtesao, in: query, schema: { type: string, format: uuid } }
+        - { name: idProduto, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Lista de avaliações
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Avaliacao' } } } }
+        '400':
+          description: Informe idArtesao ou idProduto
+    post:
+      tags: [Avaliações]
+      summary: Comprador avalia um item entregue (uma vez por item)
+      description: Produto e artesão são obtidos do item; o item precisa ser do comprador logado e estar ENTREGUE.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [itemPedidoId, nota, comentario]
+              properties:
+                itemPedidoId: { type: string, format: uuid }
+                nota: { type: integer, minimum: 0, maximum: 10 }
+                comentario: { type: string, minLength: 1, maxLength: 2000 }
+      responses:
+        '201':
+          description: Avaliação criada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Avaliacao' } } }
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Token ausente ou inválido
+        '403':
+          description: Só comprador
+        '404':
+          description: Item inexistente ou de outro comprador
+        '409':
+          description: Item ainda não entregue ou já avaliado
 
   /api/artesao/pedidos:
     get:
@@ -489,6 +538,26 @@ components:
       bearerFormat: JWT
       description: Faça login em POST /api/auth/login e cole aqui o token que vier na resposta.
   schemas:
+    ArtesaoPublico:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        nome: { type: string }
+        regiaoProducao: { type: string }
+        biografia: { type: string }
+        notaMedia: { type: number, description: Média das notas (0 a 10) com uma casa decimal; 0 sem avaliações }
+        totalAvaliacoes: { type: integer }
+    Avaliacao:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        idItemPedido: { type: string, format: uuid }
+        idProduto: { type: string, format: uuid }
+        idArtesao: { type: string, format: uuid }
+        nomeComprador: { type: string }
+        nota: { type: integer, minimum: 0, maximum: 10 }
+        comentario: { type: string }
+        data: { type: string, format: date-time }
     ItemPedido:
       type: object
       properties:

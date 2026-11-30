@@ -46,5 +46,5 @@ export async function confirmarPedido(compradorId: string, chave: string, dados:
 }
 
 export const listarPedidos = (compradorId: string) => prisma.pedido.findMany({
-  where: { compradorId }, include: { itens: true }, orderBy: [{ criadoEm: 'desc' }, { id: 'asc' }], take: 100,
+  where: { compradorId }, include: { itens: { include: { avaliacao: { select: { id: true } } } } }, orderBy: [{ criadoEm: 'desc' }, { id: 'asc' }], take: 100,
 });
