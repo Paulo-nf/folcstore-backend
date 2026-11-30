@@ -60,6 +60,6 @@ export const registerSchema = z.object({
 
 export const loginSchema = z.object({
   email,
-  senha: z.string().min(1, 'Informe a senha.'),
+  // Limite generoso só para não comparar entradas enormes; senha errada de qualquer tamanho dá 401.
+  senha: z.string().min(1, 'Informe a senha.').max(1024),
 }).strict();
-
