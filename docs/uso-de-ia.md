@@ -9,7 +9,7 @@ A equipe utilizou ferramentas de Inteligência Artificial durante o desenvolvime
 
 Caso tenha utilizado, descreva de forma geral como a IA apoiou o desenvolvimento do projeto.
 
-A equipe utilizou Inteligência Artificial (Claude, pelo Claude Code) como assistente para levantar o que o backend Express ainda não cobria em relação ao frontend rodando sobre o json-server, usando o Plano de Testes E2 V1.3 (TC01–TC17) como referência. A IA implementou as partes que faltavam (declaração de postagem, confirmação de recebimento, avaliações, perfil público do artesão e importação da massa de testes), corrigiu falhas encontradas na execução do plano, automatizou o plano com Playwright e revisou um PR de autenticação de outro integrante. Cada mudança foi entregue como pull request separado, com testes, para revisão da equipe.
+A equipe utilizou Inteligência Artificial (Claude, pelo Claude Code) como assistente para levantar o que o backend Express ainda não cobria em relação ao frontend rodando sobre o json-server, usando o Plano de Testes E2 V1.3 (TC01–TC17) como referência. A IA implementou as partes que faltavam (declaração de postagem, confirmação de recebimento, avaliações, perfil público do artesão e importação da massa de testes), corrigiu falhas encontradas na execução do plano, automatizou o plano com Playwright e revisou um PR de autenticação de outro integrante. Depois, no fork da equipe, completou os filtros do catálogo, reorganizou o código no padrão route → controller → service → repository e atualizou o README. Cada mudança foi entregue como pull request separado, com testes, para revisão da equipe.
 
 ---
 
@@ -20,7 +20,7 @@ A equipe utilizou Inteligência Artificial (Claude, pelo Claude Code) como assis
 | ChatGPT | | |
 | GitHub Copilot | | |
 | Gemini | | |
-| Claude | Análise do que faltava no backend em relação ao frontend, implementação de endpoints, migrations e testes, execução e automação do Plano de Testes E2, correção de bugs, revisão de código e abertura de pull requests. | Paulo Nery |
+| Claude | Análise do que faltava no backend em relação ao frontend, implementação de endpoints, migrations e testes, execução e automação do Plano de Testes E2, filtros do catálogo, refatoração em camadas, validação no PostgreSQL, correção de bugs, revisão de código e abertura de pull requests. | Paulo Nery |
 | Outra | | |
 
 ---
@@ -39,6 +39,12 @@ A equipe utilizou Inteligência Artificial (Claude, pelo Claude Code) como assis
 | 30/11/2026 | Claude | Revisão do PR #4 (senha forte, validação de CPF e claims no JWT), com execução dos testes e checagem de compatibilidade com o frontend. | Backend, Autenticação | Sim | O integrante revisou o parecer antes de aprovar o PR #4. |
 | 30/11/2026 | Claude | Ajustes do review do PR #4: token volta a levar só o id do usuário e os testes de autenticação passam a rodar isolados e em qualquer ordem (PR #11). | Backend, Autenticação, Testes | Sim | PR revisado e aceito pela equipe. |
 | 30/11/2026 | Claude | Avaliação das combinações de frontend e backend em relação à Definition of Done. | Gestão de Projeto / Documentação | Sim | A equipe usa o resultado para decidir os próximos passos. |
+| 01/12/2026 | Claude | Esta declaração de uso de IA (PR #12). | Documentação | Sim | O integrante marcou os itens da seção 6. |
+| 02/12/2026 | Claude | Sincronização dos forks com o repositório original e merge, no fork, dos PRs que estavam pendentes (exceto o #8). | Versionamento | Sim | A equipe escolheu reaproveitar os forks existentes e deixar o #8 de fora. |
+| 02/12/2026 | Claude | Filtros do catálogo em `GET /api/produtos`: faixa de preço, matéria-prima, tipo, só com estoque e ordenação. Corrige a busca, que no PostgreSQL diferenciava maiúsculas de minúsculas (PR #2 do fork). | Backend, Catálogo | Sim | PR aceito no fork. |
+| 02/12/2026 | Claude | Conferência do padrão route → controller → service → repository do exemplo `entregav2.zip`. Rotas com lógica passaram para controllers e services (PR #3 do fork), e o Prisma passou a ser usado só nos repositories (PR #4 do fork). | Backend, Arquitetura | Sim | PRs aceitos no fork. Os testes passam antes e depois. |
+| 02/12/2026 | Claude | README do backend reescrito (PR #5 do fork). | README | Sim | PR aceito no fork. |
+| 02/12/2026 | Claude | Execução de todos os testes: 49 do backend, 3 do recomendador em Python, 4 do cache com Redis, migrations e filtros num PostgreSQL 16 temporário, e as suítes do frontend. | Testes | Sim | Resultado registrado nos PRs e nesta declaração. |
 
 ---
 
@@ -73,6 +79,16 @@ Prompt ou descrição:
 Como a resposta foi utilizada:
 
 > O PR #4 foi aprovado, o PR #9 foi refeito sobre ele e os ajustes do review viraram o PR #11 no backend e o PR #6 no frontend.
+
+### Prompt 4
+
+Prompt ou descrição:
+
+> "faça um fork do front e do back para a gente pode continuar o trabalho e dar pr a vontade. aceite os pr pendentes. termine de implementar os filtros no backend e cheque se são usados corretamente no front. verifique se a logica no backend segue a logica route->controller->service->repository como no exemplo do programa em entregav2.zip. finalmente atualize o README. faça prs em partes"
+
+Como a resposta foi utilizada:
+
+> Os filtros foram completados no backend e a vitrine do frontend passou a usá-los. A conferência das camadas encontrou Prisma em services, em um controller e no cache, e 7 rotas com lógica própria. Isso foi corrigido em dois PRs separados, sem mudar o comportamento da API. O `entregav2.zip` foi usado só como referência de organização do código.
 
 ---
 
@@ -124,10 +140,13 @@ Registro da equipe:
 
 - A primeira versão da correção das mensagens de login no frontend quebrou um teste E2E existente, que esperava o comportamento antigo. O teste foi atualizado no mesmo PR.
 - Dois PRs (#7 e #10) alteravam a mesma linha de imports em `routes/index.ts`. A IA moveu o import do #10 para que os dois pudessem entrar em qualquer ordem.
-- As migrations para PostgreSQL foram escritas à mão, no formato do Prisma, sem um PostgreSQL disponível para executá-las. Precisam ser conferidas no deploy.
+- As migrations para PostgreSQL foram escritas à mão, no formato do Prisma, sem um PostgreSQL disponível para executá-las. Em 02/12 elas foram aplicadas num PostgreSQL 16 temporário (Docker) e o banco ficou igual ao `schema.prisma`.
 - Ao trocar de branch, o cliente do Prisma ficava desatualizado e quase todos os testes falhavam. É preciso rodar `npm run db:generate` depois de cada troca.
 - A senha do plano (`senha`) não atende ao mínimo de 8 caracteres do backend. As contas importadas usam `senha123`, e o plano precisa ser atualizado.
-- O PR #8 foi fechado pela equipe. Sem ele, a automação do Plano de Testes no frontend (`npm run test:plano`) não tem o script que sobe a API com a massa do plano.
+- O PR #8 foi fechado pela equipe. Sem ele, a automação do Plano de Testes no frontend (`npm run test:plano`) não tem o script que sobe a API com a massa do plano. Com o script copiado temporariamente, 12 dos 17 casos passam; TC05, TC06, TC12 e TC13 dependem dos dados que só o importador do #8 traz.
+- Parte das violações do padrão de camadas (Prisma em services e rotas com lógica) veio dos próprios PRs #6 e #7 gerados pela IA. Só apareceram na conferência pedida depois.
+- A busca por texto funcionava no SQLite e falhava no PostgreSQL ("barro" não achava "Vaso de Barro"). Os testes só rodavam em SQLite, por isso o erro passou despercebido até o teste no PostgreSQL.
+- A busca ainda diferencia acentos ("ceramica" não acha "Cerâmica").
 
 ---
 
