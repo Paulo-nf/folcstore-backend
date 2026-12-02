@@ -103,16 +103,22 @@ paths:
       parameters:
         - { name: pagina, in: query, schema: { type: integer, minimum: 1, default: 1 } }
         - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
-        - { name: busca, in: query, description: Busca por texto, schema: { type: string } }
+        - { name: busca, in: query, description: Texto no título ou na descrição (sem diferenciar maiúsculas), schema: { type: string, maxLength: 150 } }
         - { name: categoriaId, in: query, schema: { type: string, format: uuid } }
-        - { name: tecnica, in: query, schema: { type: string } }
-        - { name: regiao, in: query, schema: { type: string } }
+        - { name: tecnica, in: query, description: Parte do nome da técnica, schema: { type: string } }
+        - { name: regiao, in: query, description: Parte da região de produção, schema: { type: string } }
+        - { name: materiaPrima, in: query, description: Parte da matéria-prima, schema: { type: string } }
+        - { name: tipo, in: query, schema: { type: string, enum: [UNICO, LOTE] } }
+        - { name: precoMinCentavos, in: query, description: Preço mínimo em centavos (inclusivo), schema: { type: integer, minimum: 0 } }
+        - { name: precoMaxCentavos, in: query, description: Preço máximo em centavos (inclusivo), schema: { type: integer, minimum: 0 } }
+        - { name: disponivel, in: query, description: Com true, só produtos com estoque, schema: { type: boolean } }
+        - { name: ordenar, in: query, schema: { type: string, enum: [recentes, preco_asc, preco_desc, titulo], default: recentes } }
         - { name: idArtesao, in: query, schema: { type: string, format: uuid } }
       responses:
         '200':
           description: Página de produtos (dados, pagina, limite, total, totalPaginas)
         '400':
-          description: Filtro inválido
+          description: Filtro inválido, parâmetro desconhecido ou preço mínimo maior que o máximo
     post:
       tags: [Produtos]
       summary: Cadastra um produto (só artesão)

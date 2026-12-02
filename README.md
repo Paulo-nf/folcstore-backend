@@ -209,9 +209,23 @@ DELETE marca o produto como inativo e o oculta da consulta pública.
 
 A tabela acima lista as rotas da base inicial. A lista completa (carrinho, endereços, pedidos e recomendações) está no Swagger, em `/api-docs`.
 
-Filtros de GET `/api/produtos`: `busca` (título/descrição), `categoriaId`, `tecnica`,
-`regiao`, `idArtesao`, `pagina` (padrão 1) e `limite` (padrão 12, máximo 50).
-Os filtros se combinam. Busca usa `contains` do SQLite; não há normalização de acentos.
+Filtros de GET `/api/produtos` (todos opcionais e combináveis):
+
+| Parâmetro | Efeito |
+| --- | --- |
+| `busca` | Texto no título ou na descrição |
+| `categoriaId` | Categoria exata (UUID de `/api/categorias`) |
+| `tecnica`, `regiao`, `materiaPrima` | Parte do texto do campo |
+| `tipo` | `UNICO` ou `LOTE` |
+| `precoMinCentavos`, `precoMaxCentavos` | Faixa de preço em centavos, limites inclusos |
+| `disponivel=true` | Só produtos com estoque |
+| `ordenar` | `recentes` (padrão), `preco_asc`, `preco_desc` ou `titulo` |
+| `idArtesao` | Produtos de um artesão |
+| `pagina`, `limite` | Paginação: padrão 1 e 12, máximo 50 por página |
+
+Os filtros de texto não diferenciam maiúsculas, no SQLite e no PostgreSQL, mas
+diferenciam acentos ("ceramica" não encontra "Cerâmica"). Parâmetro desconhecido
+ou preço mínimo maior que o máximo dá 400.
 Resposta: `{ dados: [...], pagina, limite, total, totalPaginas }`.
 
 Respostas de erro usam `{ erro: "mensagem" }`, com `detalhes` quando há erro de validação.
