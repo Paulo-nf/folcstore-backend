@@ -18,7 +18,7 @@ O frontend Next.js fica no repositório `folcstore-frontend` e consome esta API.
 | US03 — pedidos recebidos pelo artesão | Implementada: consulta, declaração de postagem com código de rastreio e confirmação de recebimento |
 | US04 — carrinho e pedidos | Implementada: carrinho persistido, checkout transacional e idempotente, histórico |
 | US05 — recomendações | No serviço separado [recomendador-bentoml](https://github.com/Paulo-nf/recomendador-bentoml) |
-| US06 — Redis e filas | Cache Redis do catálogo implementado; **filas e processamento assíncrono pendentes** |
+| US06 — Redis e filas | Cache Redis do catálogo implementado; filas implementadas no microserviço de fccpd |
 | US07 — cache, Swagger e indicadores | Cache e Swagger (`/api-docs`) implementados; o admin lista os últimos 100 pedidos, sem endpoint de indicadores |
 
 Avaliações e perfil público do artesão (região, biografia e nota média) também estão
@@ -259,18 +259,3 @@ PostgreSQL e aplicam as migrations. O passo a passo está em `docs/deploy-pi4-20
 
 Ao mudar o modelo, atualize os dois schemas (`prisma/schema.prisma` e
 `prisma/postgresql/schema.prisma`) e crie uma migration para cada banco.
-
-## Pendências conhecidas
-
-- Filas e processamento assíncrono (US06).
-- Endpoint de indicadores para o admin; hoje `/api/admin/pedidos` traz só os últimos 100 pedidos.
-- Busca sem diferenciar acentos.
-- Recuperação de senha, renovação/revogação de tokens e limite de tentativas
-  compartilhado entre instâncias (hoje fica em memória).
-
-## Outros documentos
-
-- [Compra local: contrato e evidências](docs/compra-local.md)
-- [Cache do catálogo](docs/cache-catalogo.md)
-- [Revisão de código](docs/code-review.md)
-- [Declaração de uso de IA](docs/uso-de-ia.md)
