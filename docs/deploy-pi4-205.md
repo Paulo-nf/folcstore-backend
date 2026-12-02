@@ -33,4 +33,4 @@ Para mudanças futuras no modelo, atualize os dois schemas Prisma e versione uma
 3. Abra o frontend publicado, confira o catálogo e faça uma compra simulada com uma conta de teste.
 4. Após reiniciar a API, consulte o histórico para confirmar a persistência do pedido.
 
-O painel administrativo e as avaliações ainda têm chamadas à API legada, configurada por `NEXT_PUBLIC_API_URL`. A validação acima cobre o fluxo de cliente pelo backend Express.
+O frontend usa só o backend Express: painel administrativo, envio, recebimento e avaliações também passam por ele. A variável `NEXT_PUBLIC_API_URL` do json-server não é mais necessária. Depois da compra, confira também a declaração de postagem (conta de artesão), a confirmação de recebimento e a avaliação (conta de comprador).
