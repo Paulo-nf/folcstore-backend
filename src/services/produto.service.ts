@@ -1,8 +1,7 @@
-import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { AppError } from '../errors/AppError';
 import { produtoRepository } from '../repositories/produto.repository';
-import { filtrosSchema, produtoSchema } from '../validators/produto.schema';
+import { produtoSchema, type FiltrosProduto } from '../validators/produto.schema';
 
 type DadosProduto = z.infer<typeof produtoSchema>;
 
@@ -22,15 +21,9 @@ async function verificarDono(id: string, idArtesao: string) {
 }
 
 export const produtoService = {
-  async listar(filtros: z.infer<typeof filtrosSchema>) {
-    const { pagina, limite, busca, categoriaId, tecnica, regiao, idArtesao } = filtros;
-    const where: Prisma.ProdutoWhereInput = {
-      ativo: true, categoriaId, idArtesao,
-      tecnica: tecnica ? { contains: tecnica } : undefined,
-      regiaoProducao: regiao ? { contains: regiao } : undefined,
-      OR: busca ? [{ titulo: { contains: busca } }, { descricao: { contains: busca } }] : undefined,
-    };
-    const [dados, total] = await produtoRepository.listar(where, (pagina - 1) * limite, limite);
+  async listar(filtros: FiltrosProduto) {
+    const [dados, total] = await produtoRepository.listar(filtros);
+    const { pagina, limite } = filtros;
     return { dados, pagina, limite, total, totalPaginas: Math.ceil(total / limite) };
   },
   buscar,

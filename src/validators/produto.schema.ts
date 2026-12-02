@@ -20,6 +20,8 @@ export const produtoSchema = z.object({
   message: 'Peça única deve ter estoque 0 ou 1', path: ['quantidadeEstoque'],
 });
 
+const precoFiltro = z.coerce.number().int().min(0).max(100000000).optional();
+
 export const filtrosSchema = z.object({
   pagina: z.coerce.number().int().min(1).max(1000000).default(1),
   limite: z.coerce.number().int().min(1).max(50).default(12),
@@ -27,7 +29,18 @@ export const filtrosSchema = z.object({
   categoriaId: z.string().uuid().optional(),
   tecnica: z.string().trim().max(100).optional(),
   regiao: z.string().trim().max(100).optional(),
+  materiaPrima: z.string().trim().max(200).optional(),
+  tipo: z.enum(['UNICO', 'LOTE']).optional(),
+  precoMinCentavos: precoFiltro,
+  precoMaxCentavos: precoFiltro,
+  // Query string só traz texto: "true" mostra apenas produtos com estoque.
+  disponivel: z.enum(['true', 'false']).transform(valor => valor === 'true').optional(),
+  ordenar: z.enum(['recentes', 'preco_asc', 'preco_desc', 'titulo']).default('recentes'),
   idArtesao: z.string().uuid().optional(),
-}).strict();
+}).strict().refine(f => f.precoMinCentavos === undefined || f.precoMaxCentavos === undefined || f.precoMinCentavos <= f.precoMaxCentavos, {
+  message: 'O preço mínimo não pode ser maior que o máximo.', path: ['precoMinCentavos'],
+});
+
+export type FiltrosProduto = z.infer<typeof filtrosSchema>;
 
 export const idSchema = z.string().uuid();
