@@ -1,29 +1,26 @@
-import { lerCarrinho, transacaoCompra } from '../repositories/compra.repository';
+import { compraRepository as repo, lerCarrinho, transacaoCompra } from '../repositories/compra.repository';
 import { AppError } from '../errors/AppError';
 
 export const carrinhoService = {
   buscar: (compradorId: string) => transacaoCompra(compradorId, db => lerCarrinho(db, compradorId)),
   async definirItem(compradorId: string, produtoId: string, quantidade: number) {
     return transacaoCompra(compradorId, async db => {
-      const produto = await db.produto.findUnique({ where: { id: produtoId } });
+      const produto = await repo.buscarProduto(db, produtoId);
       if (!produto || !produto.ativo) throw new AppError(404, 'Produto não disponível');
       if (produto.quantidadeEstoque < quantidade) throw new AppError(409, 'Quantidade acima do estoque disponível');
-      const existente = await db.itemCarrinho.findUnique({ where: { compradorId_produtoId: { compradorId, produtoId } } });
-      if (!existente && await db.itemCarrinho.count({ where: { compradorId } }) >= 50) {
+      const existente = await repo.buscarItemCarrinho(db, compradorId, produtoId);
+      if (!existente && await repo.contarItensCarrinho(db, compradorId) >= 50) {
         throw new AppError(422, 'Limite de 50 produtos por carrinho');
       }
-      await db.itemCarrinho.upsert({
-        where: { compradorId_produtoId: { compradorId, produtoId } },
-        update: { quantidade }, create: { compradorId, produtoId, quantidade },
-      });
-      await db.usuario.update({ where: { id: compradorId }, data: { versaoCarrinho: { increment: 1 } } });
+      await repo.salvarItemCarrinho(db, compradorId, produtoId, quantidade);
+      await repo.incrementarVersaoCarrinho(db, compradorId);
       return lerCarrinho(db, compradorId);
     });
   },
   async remover(compradorId: string, produtoId?: string) {
     return transacaoCompra(compradorId, async db => {
-      await db.itemCarrinho.deleteMany({ where: { compradorId, produtoId } });
-      await db.usuario.update({ where: { id: compradorId }, data: { versaoCarrinho: { increment: 1 } } });
+      await repo.removerItensCarrinho(db, compradorId, produtoId);
+      await repo.incrementarVersaoCarrinho(db, compradorId);
       return lerCarrinho(db, compradorId);
     });
   },

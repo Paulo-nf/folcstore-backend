@@ -53,6 +53,8 @@ export const produtoRepository = {
       await db.versaoCatalogo.update({ where: { id: 1 }, data: { versao: { increment: 1 } } });
       return produto;
     }),
+  /** Muda a cada alteração de produto ou estoque; entra na chave do cache do catálogo. */
+  versaoCatalogo: async () => (await prisma.versaoCatalogo.findUniqueOrThrow({ where: { id: 1 } })).versao,
   buscarCategoria: (id: string) => prisma.categoria.findUnique({ where: { id } }),
   listarCategorias: () => prisma.categoria.findMany({ orderBy: { nome: 'asc' } }),
 };
