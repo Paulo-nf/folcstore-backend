@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import Redis from 'ioredis';
 import { env } from '../config/env';
-import { prisma } from '../config/prisma';
+import { produtoRepository } from '../repositories/produto.repository';
 
 const redis = env.REDIS_URL ? new Redis(env.REDIS_URL, {
   lazyConnect: true,
@@ -25,7 +25,7 @@ export async function listarComCache(
   try {
     if (redis.status === 'wait' || redis.status === 'end') await redis.connect();
     if (redis.status === 'ready') {
-      const { versao } = await prisma.versaoCatalogo.findUniqueOrThrow({ where: { id: 1 } });
+      const versao = await produtoRepository.versaoCatalogo();
       const parametros = JSON.stringify(Object.entries(filtros).sort(([a], [b]) => a.localeCompare(b)));
       const hash = createHash('sha256').update(parametros).digest('hex');
       chave = `folcstore:${banco}:catalogo:v${versao}:${hash}`;

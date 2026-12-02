@@ -1,8 +1,6 @@
-import { prisma } from '../config/prisma';
 import { AppError } from '../errors/AppError';
+import { usuarioRepository } from '../repositories/usuario.repository';
 import { avaliacaoService } from './avaliacao.service';
-
-const perfilPublico = { id: true, nome: true, regiaoProducao: true, biografia: true } as const;
 
 async function comReputacao<T extends { id: string }>(artesaos: T[]) {
   const reputacao = await avaliacaoService.reputacao(artesaos.map(a => a.id));
@@ -11,10 +9,10 @@ async function comReputacao<T extends { id: string }>(artesaos: T[]) {
 
 export const artesaoService = {
   async listar() {
-    return comReputacao(await prisma.usuario.findMany({ where: { perfil: 'ARTESAO' }, select: perfilPublico, orderBy: { nome: 'asc' } }));
+    return comReputacao(await usuarioRepository.listarArtesaos());
   },
   async buscar(id: string) {
-    const artesao = await prisma.usuario.findFirst({ where: { id, perfil: 'ARTESAO' }, select: perfilPublico });
+    const artesao = await usuarioRepository.buscarArtesao(id);
     if (!artesao) throw new AppError(404, 'Artesão não encontrado');
     return (await comReputacao([artesao]))[0];
   },

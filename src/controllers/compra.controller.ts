@@ -1,7 +1,6 @@
 import { RequestHandler } from 'express';
-import { prisma } from '../config/prisma';
-import { AppError } from '../errors/AppError';
 import { carrinhoService } from '../services/carrinho.service';
+import { enderecoService } from '../services/endereco.service';
 import { confirmarPedido, listarPedidos, listarTodosPedidos, listarVendasDoArtesao } from '../services/pedido.service';
 import { declararPostagem, declararRecebimento } from '../services/entrega.service';
 import { idSchema } from '../validators/comum.schema';
@@ -24,17 +23,12 @@ export const checkout: RequestHandler = async (req, res) => {
 export const pedidos: RequestHandler = async (req, res) => { res.json(await listarPedidos(req.usuario!.id)); };
 export const vendas: RequestHandler = async (req, res) => { res.json(await listarVendasDoArtesao(req.usuario!.id)); };
 export const todosPedidos: RequestHandler = async (_req, res) => { res.json(await listarTodosPedidos()); };
-export const enderecos: RequestHandler = async (req, res) => {
-  res.json(await prisma.endereco.findMany({ where: { usuarioId: req.usuario!.id }, orderBy: { id: 'asc' } }));
-};
+export const enderecos: RequestHandler = async (req, res) => { res.json(await enderecoService.listar(req.usuario!.id)); };
 export const adicionarEndereco: RequestHandler = async (req, res) => {
-  const endereco = enderecoSchema.parse(req.body);
-  if (await prisma.endereco.count({ where: { usuarioId: req.usuario!.id } }) >= 20) throw new AppError(422, 'Limite de 20 endereços');
-  res.status(201).json(await prisma.endereco.create({ data: { ...endereco, usuarioId: req.usuario!.id } }));
+  res.status(201).json(await enderecoService.adicionar(req.usuario!.id, enderecoSchema.parse(req.body)));
 };
 export const removerEndereco: RequestHandler = async (req, res) => {
-  const resultado = await prisma.endereco.deleteMany({ where: { id: idSchema.parse(req.params.id), usuarioId: req.usuario!.id } });
-  if (!resultado.count) throw new AppError(404, 'Endereço não encontrado');
+  await enderecoService.remover(req.usuario!.id, idSchema.parse(req.params.id));
   res.sendStatus(204);
 };
 export const postagem: RequestHandler = async (req, res) => {
