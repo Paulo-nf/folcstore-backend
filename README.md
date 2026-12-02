@@ -2,7 +2,9 @@
 
 API do FolcStore, marketplace de artesanato regional. Usa **Node.js + TypeScript +
 Express 5 + Prisma + JWT**, com **SQLite** no desenvolvimento local e **PostgreSQL**
-no deploy. Um serviço Python separado (porta 3004) calcula as recomendações.
+no deploy.
+
+As recomendações ficam fora deste repositório, no serviço [recomendador-bentoml](https://github.com/Paulo-nf/recomendador-bentoml).
 
 O frontend Next.js fica no repositório `folcstore-frontend` e consome esta API.
 
@@ -15,7 +17,7 @@ O frontend Next.js fica no repositório `folcstore-frontend` e consome esta API.
 | US03 — catálogo e gestão | Implementada: busca, filtros, ordenação, paginação, detalhe, criação, atualização e exclusão lógica |
 | US03 — pedidos recebidos pelo artesão | Implementada: consulta, declaração de postagem com código de rastreio e confirmação de recebimento |
 | US04 — carrinho e pedidos | Implementada: carrinho persistido, checkout transacional e idempotente, histórico |
-| US05 — recomendações | Serviço Python HTTP implementado (U2); adaptador para o BentoML original pendente |
+| US05 — recomendações | No serviço separado [recomendador-bentoml](https://github.com/Paulo-nf/recomendador-bentoml) |
 | US06 — Redis e filas | Cache Redis do catálogo implementado; **filas e processamento assíncrono pendentes** |
 | US07 — cache, Swagger e indicadores | Cache e Swagger (`/api-docs`) implementados; o admin lista os últimos 100 pedidos, sem endpoint de indicadores |
 
@@ -24,7 +26,7 @@ implementados e substituem as rotas que o frontend usava no json-server.
 
 ## Como executar
 
-Pré-requisitos: Node.js 22.12 ou superior e, para as recomendações, Python 3.
+Pré-requisitos: Node.js 22.12 ou superior.
 
 ```bash
 npm ci
@@ -47,9 +49,7 @@ npm run dev           # API em http://localhost:3003
 ```
 
 Confira em http://localhost:3003/api/health: a resposta deve ser
-`{"status":"ok","banco":"conectado"}`. Para as recomendações, rode
-`npm run recommender` em outro terminal (porta 3004). Sem ele, a API continua
-funcionando e o frontend usa sugestões locais.
+`{"status":"ok","banco":"conectado"}`.
 
 Nas próximas vezes basta `npm run dev`. Depois de trocar de branch, rode
 `npm run db:generate` e `npm run db:migrate`: um cliente Prisma desatualizado faz
@@ -93,8 +93,6 @@ Ficam no `.env`, criado a partir do `.env.example`. O `.env` não vai para o Git
 | `JWT_SECRET` | Chave que assina os tokens (mínimo 32 caracteres) | Sim | gerada como acima |
 | `PORT` / `HOST` | Porta e endereço da API | Não | `3003` / `127.0.0.1` |
 | `FRONTEND_URL` | Origem liberada no CORS | Não | `http://localhost:3000` |
-| `RECOMMENDER_URL` | Serviço Python de recomendações | Não | `http://127.0.0.1:3004` |
-| `RECOMMENDER_TIMEOUT_MS` | Espera máxima pelo recomendador (100 a 120000 ms) | Não | `15000` |
 | `REDIS_URL` | Redis do cache do catálogo; sem ele, a API consulta o banco | Não | `redis://127.0.0.1:6379` |
 | `CACHE_CATALOGO_TTL_SEGUNDOS` | Validade do cache do catálogo (1 a 300) | Não | `60` |
 | `AUTH_RATE_LIMIT` | Tentativas de cadastro + login por IP a cada 15 minutos | Não | `30` |
@@ -120,7 +118,7 @@ Regras para manter o padrão:
 - Service não importa `config/prisma`. Operações que precisam de transação (carrinho
   e checkout) recebem o cliente da transação de `transacaoCompra` e o repassam às
   funções de `compra.repository`.
-- `src/integrations/` guarda o que fala com serviços externos (Redis e recomendador).
+- `src/integrations/` guarda o que fala com serviços externos (Redis).
 
 ```text
 prisma/
@@ -135,13 +133,12 @@ src/
   services/                regras de negócio
   repositories/            consultas Prisma
   validators/              schemas Zod
-  integrations/            cache Redis e cliente do recomendador
+  integrations/            cache Redis do catálogo
   middlewares/             autenticação, perfis e tratamento de erros
   config/                  variáveis de ambiente e cliente Prisma
   errors/AppError.ts       erro com status HTTP
-services/recomendador/     serviço Python de recomendações
 tests/                     testes com banco temporário (node:test + supertest)
-docs/                      OpenAPI, deploy, cache, compra local, U2 e uso de IA
+docs/                      OpenAPI, deploy, cache, compra local e uso de IA
 ```
 
 ## Regras de negócio
@@ -185,8 +182,6 @@ A documentação completa, com corpos e respostas, está no Swagger (`/api-docs`
 | GET | /api/artesao/pedidos | ARTESAO; pedidos com itens dele |
 | PATCH | /api/artesao/pedidos/itens/:id/postagem | ARTESAO dono do item |
 | GET | /api/admin/pedidos | ADMIN; últimos 100 pedidos |
-| GET | /api/recomendacoes?produtoId= | Público; até 60 por minuto |
-| POST | /api/recomendacoes/lote | ARTESAO; até 6 por minuto |
 
 ### Filtros do catálogo
 
@@ -233,7 +228,7 @@ npm test         # todos os testes, cada arquivo com um banco SQLite temporário
 
 Os testes cobrem autenticação, perfis, catálogo e filtros, carrinho e checkout
 concorrentes, envio e recebimento, avaliações, importação da massa de testes,
-limite de tentativas e recomendações (inicia o serviço Python).
+e limite de tentativas.
 
 O teste do cache precisa de um Redis de teste:
 
@@ -248,7 +243,6 @@ TEST_REDIS_URL=redis://127.0.0.1:6379/15 npm run test:cache
 | --- | --- |
 | Frontend Next.js | 3000 |
 | Esta API Express | 3003 |
-| Recomendador Python | 3004 |
 | json-server (legado, só para a massa do Plano de Testes) | 3001 |
 
 O frontend chama esta API pela variável `NEXT_PUBLIC_BACKEND_URL`
@@ -270,7 +264,6 @@ Ao mudar o modelo, atualize os dois schemas (`prisma/schema.prisma` e
 
 - Filas e processamento assíncrono (US06).
 - Endpoint de indicadores para o admin; hoje `/api/admin/pedidos` traz só os últimos 100 pedidos.
-- Adaptador para o recomendador BentoML original (US05).
 - Busca sem diferenciar acentos.
 - Recuperação de senha, renovação/revogação de tokens e limite de tentativas
   compartilhado entre instâncias (hoje fica em memória).
@@ -279,7 +272,5 @@ Ao mudar o modelo, atualize os dois schemas (`prisma/schema.prisma` e
 
 - [Compra local: contrato e evidências](docs/compra-local.md)
 - [Cache do catálogo](docs/cache-catalogo.md)
-- [Unidade 2: execução](docs/execucao-u2.md), [arquitetura](docs/arquitetura-u2.md) e [desempenho](docs/desempenho-u2.md)
-- [Deploy do recomendador](docs/deploy-recomendador.md)
 - [Revisão de código](docs/code-review.md)
 - [Declaração de uso de IA](docs/uso-de-ia.md)

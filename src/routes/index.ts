@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import * as compra from '../controllers/compra.controller';
-import { recomendar, recomendarLote } from '../controllers/recomendacao.controller';
 import rateLimit from 'express-rate-limit';
 import { env } from '../config/env';
 import * as auth from '../controllers/auth.controller';
@@ -40,9 +39,6 @@ routes.post('/auth/register', limiteAuth, auth.registrar);
 routes.post('/auth/login', limiteAuth, auth.entrar);
 routes.get('/auth/me', autenticar, auth.perfil);
 routes.get('/categorias', produto.categorias);
-routes.get('/recomendacoes', rateLimit({ windowMs: 60000, limit: 60 }), recomendar);
-routes.post('/recomendacoes/lote', autenticar, permitirPerfis('ARTESAO'),
-  rateLimit({ windowMs: 60000, limit: 6 }), recomendarLote);
 routes.get('/produtos', produto.listar);
 routes.get('/produtos/:id', produto.buscar);
 routes.post('/produtos', autenticar, permitirPerfis('ARTESAO'), produto.criar);

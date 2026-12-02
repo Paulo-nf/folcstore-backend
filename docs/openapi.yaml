@@ -12,7 +12,6 @@ tags:
   - name: Carrinho
   - name: Endereços
   - name: Pedidos
-  - name: Recomendações
   - name: Sistema
 
 paths:
@@ -499,42 +498,6 @@ paths:
           description: Só comprador
         '409':
           description: Estoque, preço ou versão do carrinho mudaram
-
-  /api/recomendacoes:
-    get:
-      tags: [Recomendações]
-      summary: Produtos recomendados a partir de um produto
-      parameters:
-        - { name: produtoId, in: query, required: true, schema: { type: string, format: uuid } }
-        - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 20, default: 4 } }
-        - { name: modo, in: query, schema: { type: string, enum: [sequencial, paralelo], default: sequencial } }
-      responses:
-        '200':
-          description: Lista de recomendações
-        '400':
-          description: Parâmetro inválido
-
-  /api/recomendacoes/lote:
-    post:
-      tags: [Recomendações]
-      summary: Recomendações para os produtos do artesão logado
-      security:
-        - bearerAuth: []
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                limite: { type: integer, minimum: 1, maximum: 20, default: 4 }
-                modo: { type: string, enum: [sequencial, paralelo], default: sequencial }
-      responses:
-        '200':
-          description: Recomendações geradas
-        '401':
-          description: Token ausente ou inválido
-        '403':
-          description: Só artesão
 
 components:
   securitySchemes:
