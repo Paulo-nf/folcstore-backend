@@ -26,7 +26,7 @@ after(async () => {
 });
 
 const token = (id: string) => jwt.sign({}, process.env.JWT_SECRET!, { subject: id, issuer: 'folcstore-backend', audience: 'folcstore', expiresIn: '1h' });
-async function usuario(perfil: 'COMPRADOR' | 'ARTESAO') {
+async function usuario(perfil: 'COMPRADOR' | 'ARTESAO' | 'ADMIN') {
   const u = await prisma.usuario.create({ data: { nome: perfil, email: `${randomUUID()}@example.com`, senhaHash: 'x', perfil } });
   return { id: u.id, token: token(u.id) };
 }
@@ -97,4 +97,19 @@ test('cada perfil só altera os próprios itens', async () => {
   await postar(artesao.token, itemId, 'AB123456789BR').expect(200);
   await receber(outroComprador.token, itemId).expect(404);
   await receber(artesao.token, itemId).expect(403);
+});
+
+test('listas de pedidos: artesão vê só os próprios itens e só o admin vê todos', async () => {
+  const a = await venda(), b = await venda();
+  const admin = await usuario('ADMIN');
+  const vendasA = (await request(app).get('/api/artesao/pedidos').auth(a.artesao.token, { type: 'bearer' }).expect(200)).body;
+  assert.deepEqual(vendasA.flatMap((p: { itens: { id: string }[] }) => p.itens.map(i => i.id)), [a.itemId]);
+  assert.equal(vendasA[0].comprador.nome, 'COMPRADOR');
+  const todos = (await request(app).get('/api/admin/pedidos').auth(admin.token, { type: 'bearer' }).expect(200)).body;
+  const ids = todos.flatMap((p: { itens: { id: string }[] }) => p.itens.map(i => i.id));
+  assert.ok(ids.includes(a.itemId) && ids.includes(b.itemId));
+  for (const t of [a.artesao.token, a.comprador.token]) {
+    await request(app).get('/api/admin/pedidos').auth(t, { type: 'bearer' }).expect(403);
+  }
+  await request(app).get('/api/artesao/pedidos').auth(a.comprador.token, { type: 'bearer' }).expect(403);
 });

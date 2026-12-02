@@ -1,13 +1,12 @@
 import { RequestHandler } from 'express';
-import { z } from 'zod';
 import { prisma } from '../config/prisma';
 import { AppError } from '../errors/AppError';
 import { carrinhoService } from '../services/carrinho.service';
-import { confirmarPedido, listarPedidos } from '../services/pedido.service';
+import { confirmarPedido, listarPedidos, listarTodosPedidos, listarVendasDoArtesao } from '../services/pedido.service';
 import { declararPostagem, declararRecebimento } from '../services/entrega.service';
+import { idSchema } from '../validators/comum.schema';
 import { checkoutSchema, enderecoSchema, itemCarrinhoSchema, postagemSchema } from '../validators/compra.schema';
 
-const idSchema = z.string().uuid();
 export const buscarCarrinho: RequestHandler = async (req, res) => { res.json(await carrinhoService.buscar(req.usuario!.id)); };
 export const definirItem: RequestHandler = async (req, res) => {
   const { produtoId, quantidade } = itemCarrinhoSchema.parse({ ...req.body, produtoId: req.params.produtoId });
@@ -23,6 +22,8 @@ export const checkout: RequestHandler = async (req, res) => {
   res.status(resultado.repetido ? 200 : 201).json(resultado.pedido);
 };
 export const pedidos: RequestHandler = async (req, res) => { res.json(await listarPedidos(req.usuario!.id)); };
+export const vendas: RequestHandler = async (req, res) => { res.json(await listarVendasDoArtesao(req.usuario!.id)); };
+export const todosPedidos: RequestHandler = async (_req, res) => { res.json(await listarTodosPedidos()); };
 export const enderecos: RequestHandler = async (req, res) => {
   res.json(await prisma.endereco.findMany({ where: { usuarioId: req.usuario!.id }, orderBy: { id: 'asc' } }));
 };

@@ -43,4 +43,4 @@ export const filtrosSchema = z.object({
 
 export type FiltrosProduto = z.infer<typeof filtrosSchema>;
 
-export const idSchema = z.string().uuid();
+export { idSchema } from './comum.schema';

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../config/prisma';
 import { AppError } from '../errors/AppError';
 import { transacaoCompra } from '../repositories/compra.repository';
+import { pedidoRepository } from '../repositories/pedido.repository';
 import { checkoutSchema } from '../validators/compra.schema';
 
 export async function confirmarPedido(compradorId: string, chave: string, dados: z.infer<typeof checkoutSchema>) {
@@ -48,3 +49,6 @@ export async function confirmarPedido(compradorId: string, chave: string, dados:
 export const listarPedidos = (compradorId: string) => prisma.pedido.findMany({
   where: { compradorId }, include: { itens: { include: { avaliacao: { select: { id: true } } } } }, orderBy: [{ criadoEm: 'desc' }, { id: 'asc' }], take: 100,
 });
+
+export const listarVendasDoArtesao = (idArtesao: string) => pedidoRepository.listarVendasDoArtesao(idArtesao);
+export const listarTodosPedidos = () => pedidoRepository.listarTodos();
