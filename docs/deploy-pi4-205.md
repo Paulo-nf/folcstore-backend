@@ -18,7 +18,6 @@ O build gera o cliente Prisma para PostgreSQL. A inicialização aplica as migra
 | `DATABASE_URL_UNPOOLED` | URL direta do Neon |
 | `JWT_SECRET` | Chave exclusiva com pelo menos 32 caracteres |
 | `FRONTEND_URL` | `https://folcstore-frontend.vercel.app` |
-| `RECOMMENDER_URL` | URL do recomendador Python, se publicado |
 
 As duas URLs do Neon estão no arquivo local ignorado pelo Git `.env.neon`. Cadastre as variáveis privadas no painel do Render. O Render fornece `PORT`. Use uma chave aleatória para JWT, por exemplo com `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
 

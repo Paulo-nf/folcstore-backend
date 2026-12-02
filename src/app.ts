@@ -16,6 +16,5 @@ const file = fs.readFileSync(path.resolve('docs/openapi.yaml'), 'utf8');
 const swaggerDocument = YAML.parse(file);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 app.use('/api', routes);
-app.get('/demonstracao', (_req, res) => { res.sendFile(path.resolve('public/demonstracao.html')); });
 app.use((_req, res) => { res.status(404).json({ erro: 'Rota não encontrada' }); });
 app.use(errorMiddleware);
